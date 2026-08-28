@@ -39,9 +39,7 @@ if command -v bun >/dev/null 2>&1; then
   echo -e "${BLUE}Bun detectado - dependencias JS ok (sem compilar wf.exe no Linux, use 'bun build --compile' se precisar do .exe p/ Windows)${NC}"
   (cd "$SOURCE_DIR" 2>/dev/null || cd "$(dirname "$0")"; bun install --silent 2>/dev/null || true)
 fi
-fi
 
-export PATH="$PATH:$INSTALL_DEST/bin"
 
 printf "${BLUE}Instalado em: ${INSTALL_DEST}${NC}\n"
 printf "${BLUE}Seu gerenciamento de projetos fica em: ${INSTALL_DEST}/projects${NC}\n"
