@@ -12,6 +12,7 @@ import { findFreePort, getOffset } from "./core/network.ts";
 
 const SOURCE_DIR = getSourceDir();
 
+function showRuntime(): void { console.log(`wf runtime: bun ${Bun.version} | platform ${process.platform}`); console.log(`source: ${SOURCE_DIR}`); }
 function showHelp(): void {
   console.log(`wf - WildFly Runner (Bun portable)
 Uso: wf <comando> [opções]
@@ -37,6 +38,7 @@ Compatibilidade: Mac/Linux/Windows (Bun). Fallback bash mantido em bin/wf.bash
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const cmd = args[0];
+  if (cmd === "version" || cmd === "--version" || cmd === "-v") { showRuntime(); return; }
   if (!cmd || cmd === "-h" || cmd === "--help" || cmd === "help") {
     showHelp();
     return;
