@@ -85,8 +85,8 @@ async function nativeInit(name?: string): Promise<void> {
   const { wildflyInitializr } = await import("./core/initializer.ts");
   wildflyInitializr(name,{},SOURCE_DIR);
   const base = await prompt(`Caminho base para o código [${join(process.env.HOME||"~","projects",name)}]: `);
-  const cleanBase=(base.trim()||join(process.env.HOME||"/tmp","projects",name)).replace(/\/+$/,"");
-  const target=cleanBase.replace(/\/+$/,"")+"/"+name;
+  const cleanBase=(base.trim()||join(process.env.HOME||"/tmp","projects")).replace(/\/+$/,"");
+  const target=join(cleanBase, name);
   writeFileSync(join(pdir,".repo-path"), target+"\n");
   console.log(`\x1b[32mProjeto ${name} inicializado\x1b[0m em ${pdir} -> ${target}`);
 }
@@ -106,7 +106,9 @@ async function main(): Promise<void> {
   if(cmd==="version"||cmd==="--version"||cmd==="-v"){ showRuntime(); return; }
   setupStructure(SOURCE_DIR);
   switch(cmd){
-    case "init": await nativeInit(args[1]); break;
+    case "init": // delegate init to bash for 100% parity (works on 3 platforms via MinGit on Windows)
+      const bashWf = new URL("../bin/wf.bash", import.meta.url).pathname;
+      try { const { spawnSync } = await import("node:child_process"); const r = spawnSync("bash", [bashWf, "init", args[1] ?? ""], {stdio: "inherit"}); process.exit(r.status ?? 0); } catch { await nativeInit(args[1]); } break;
     case "list": nativeList(); break;
     case "status": {
       const n=args[1];
