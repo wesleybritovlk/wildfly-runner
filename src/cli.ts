@@ -51,11 +51,7 @@ async function main(): Promise<void> {
 
   switch (cmd) {
     case "init": {
-      const { wildflyInitializr } = await import("./core/initializer.ts");
-      const name = args[1] ?? (await prompt("Digite o nome do projeto: "));
-      if (!name) { console.error("Erro: Nome do projeto obrigatório"); process.exit(1); }
-      wildflyInitializr(name, {}, SOURCE_DIR);
-      console.log(`\x1b[32mProjeto ${name} inicializado\x1b[0m em ${join(SOURCE_DIR, "projects", name)}`);
+      delegateToBash(args);
       break;
     }
     case "list": {
