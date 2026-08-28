@@ -1,0 +1,21 @@
+{
+  "name": "wildfly-runner",
+  "version": "2.0.0",
+  "description": "WildFly runner - portable Windows/Mac/Linux via Bun",
+  "type": "module",
+  "bin": {
+    "wf": "./src/cli.ts"
+  },
+  "scripts": {
+    "wf": "bun run src/cli.ts",
+    "build": "bun build --compile --minify src/cli.ts --outfile bin/wf.exe",
+    "build:linux": "bun build --compile --minify src/cli.ts --outfile bin/wf-linux",
+    "build:mac": "bun build --compile --minify src/cli.ts --outfile bin/wf-macos",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.5.0"
+  }
+}

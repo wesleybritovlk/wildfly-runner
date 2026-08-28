@@ -1,2 +1,8 @@
 engines/*
 projects/*
+node_modules/
+dist/
+bin/wf.exe
+bin/wf-linux
+bin/wf-macos
+/tmp/

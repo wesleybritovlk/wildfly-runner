@@ -1,3 +1,4 @@
+SOURCE_DIR="$(readlink -f "$(dirname "$0")")"
 #!/bin/bash
 
 GREEN='\033[32m'
@@ -29,6 +30,18 @@ if [ -f "$CONF_FILE" ]; then
         printf "export PATH=\"\$PATH:$INSTALL_DEST/bin\"\n" >> "$CONF_FILE"
         printf "${BLUE}Configuração aplicada em: $CONF_FILE${NC}\n"
     fi
+fi
+
+export PATH="$PATH:$INSTALL_DEST/bin"
+
+# Bun portable support (preserves bash compatibility)
+if command -v bun >/dev/null 2>&1; then
+  echo -e "${BLUE}Bun detectado, instalando dependencias...${NC}"
+  (cd "$SOURCE_DIR" 2>/dev/null || cd "$(dirname "$0")"; bun install --silent 2>/dev/null || true)
+  if [ -f "src/cli.ts" ]; then
+    echo -e "${BLUE}Compilando wf.exe (opcional)...${NC}"
+    bun build --compile --minify src/cli.ts --outfile bin/wf.exe 2>/dev/null && echo -e "${GREEN}wf.exe gerado${NC}" || true
+  fi
 fi
 
 export PATH="$PATH:$INSTALL_DEST/bin"

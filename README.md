@@ -257,3 +257,50 @@ Este projeto está licenciado sob a [Licença MIT](LICENSE).
 ---
 
 **Desenvolvido por Wesley Brito** - [GitHub](https://github.com/wesleybritovlk)
+
+
+## Windows portável (Bun)
+
+Este projeto agora é portátil Windows/Mac/Linux via Bun. Compatibilidade com o wf bash original mantida.
+
+### Uso sem instalar nada (pre-compilado)
+Baixe `wf.exe` do Releases e execute:
+```bat
+wf.exe --help
+wf.exe list
+```
+
+### Instalação portátil (sem admin)
+
+**Opção A — wf bash atual (sem reescrever):**
+```powershell
+powershell -ExecutionPolicy Bypass -File install.ps1 -UseGitBash
+# usa MinGit portável em %LOCALAPPDATA%\wf\git
+bin\wf.bat --help
+```
+
+**Opção B — Bun compilado (recomendado, 15MB standalone):**
+```powershell
+powershell -ExecutionPolicy Bypass -File install.ps1 -UseBun
+# baixa Bun portátil, compila wf.exe
+bin\wf.exe --help
+```
+
+**Opção C — Pre-compilado offline:**
+```powershell
+powershell -ExecutionPolicy Bypass -File install.ps1 -Precompiled
+```
+
+### Desenvolvimento (Bun)
+```bash
+bun install
+bun run src/cli.ts --help
+bun run src/cli.ts list
+bun test
+bun build --compile --minify src/cli.ts --outfile bin/wf.exe
+```
+
+### Compatibilidade
+- Mac/Linux: `bin/wf` funciona via bun ou fallback bash (`bin/wf.bash`)
+- Windows: `bin/wf.bat` e `bin/wf.ps1` detectam wf.exe > bun portátil > bash portátil
+- Multi-instância usa `wfTmpBase` portável (`%TEMP%/wf` no Windows, `/tmp/wf` no Linux) isolado por usuário
