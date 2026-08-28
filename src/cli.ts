@@ -1,10 +1,8 @@
 #!/usr/bin/env bun
-import { existsSync } from "fs";
+import { existsSync, readFileSync, readdirSync } from "fs";
 import { join } from "path";
 import { getSourceDir } from "./helpers/paths.ts";
 import { setupStructure } from "./core/bootstrap.ts";
-import { listEngines } from "./core/engines.ts";
-import { listProjects, showStatus } from "./core/projects.ts";
 import { spawnSync } from "child_process";
 
 const SOURCE_DIR = getSourceDir();
@@ -41,51 +39,69 @@ function delegateToBash(args: string[]): never {
   process.exit(r.status ?? 1);
 }
 
+function nativeList(): void {
+  const projectsDir = join(SOURCE_DIR, "projects");
+  if (!existsSync(projectsDir)) { console.log("\x1b[33mNenhum projeto configurado\x1b[0m"); return; }
+  const projects = readdirSync(projectsDir, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name);
+  if (projects.length === 0) { console.log("\x1b[33mNenhum projeto configurado\x1b[0m"); return; }
+  console.log("\n\x1b[1;34mPROJETOS CONFIGURADOS:\x1b[0m");
+  const header = "NOME            | JAVA         | MAVEN        | WILDFLY      | REPOSITORIO";
+  console.log(header);
+  console.log("-".repeat(header.length));
+  for (const name of projects) {
+    const projDir = join(projectsDir, name);
+    let java = "-", maven = "-", wildfly = "-", repo = "-";
+    try {
+      const ev = readFileSync(join(projDir, ".engine-versions"), "utf8");
+      const get = (k: string) => ev.match(new RegExp(`${k}=(.*)`))?.[1]?.trim() ?? "-";
+      java = get("JAVA_VERSION") || get("JAVA") || "-";
+      maven = get("MAVEN_VERSION") || get("MAVEN") || "-";
+      wildfly = get("WILDFLY_VERSION") || get("WILDFLY") || "-";
+    } catch {}
+    try { repo = readFileSync(join(projDir, ".repo-path"), "utf8").trim(); } catch {}
+    const pad = (s: string, n: number) => s.padEnd(n).slice(0, n);
+    console.log(`${pad(name,15)} | ${pad(java,12)} | ${pad(maven,12)} | ${pad(wildfly,12)} | ${repo}`);
+  }
+  console.log("");
+}
+
+function nativeEngineList(): void {
+  const enginesDir = join(SOURCE_DIR, "engines");
+  if (!existsSync(enginesDir)) { console.log("\x1b[33mNenhum engine instalado\x1b[0m"); return; }
+  const engines = readdirSync(enginesDir, { withFileTypes: true }).filter(d => d.isDirectory() || d.isSymbolicLink()).map(d => d.name);
+  console.log("\x1b[1;34mENGINES INSTALADOS:\x1b[0m");
+  for (const e of engines) console.log(` - ${e}`);
+}
+
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const cmd = args[0];
   if (!cmd || cmd === "-h" || cmd === "--help" || cmd === "help") { showHelp(); return; }
   if (cmd === "version" || cmd === "--version" || cmd === "-v") { showRuntime(); return; }
-
   setupStructure(SOURCE_DIR);
-
   switch (cmd) {
-    case "init": {
-      delegateToBash(args);
-      break;
-    }
-    case "list": {
-      delegateToBash(args);
-      break;
-    }
+    case "init": delegateToBash(args); break;
+    case "list": nativeList(); break;
     case "status": {
-      const out = showStatus(args[1], SOURCE_DIR);
-      if (out.trim()) console.log(out);
+      const out = (() => { try { const { showStatus } = require("./core/projects.ts"); return showStatus(args[1], SOURCE_DIR); } catch { return ""; } })();
+      if (out && out.trim().length > 20) console.log(out);
+      else delegateToBash(args);
+      break;
+    }
+    case "engine": {
+      const sub = args[1];
+      if (sub === "list") nativeEngineList();
       else delegateToBash(args);
       break;
     }
     case "update":
     case "remove":
-    case "engine":
     case "run":
     case "watch":
     case "deploy":
-    case "profiles": {
-      delegateToBash(args);
-      break;
-    }
-    default: {
-      console.error(`\x1b[31mComando desconhecido: ${cmd}\x1b[0m`);
-      showHelp();
-      process.exit(1);
-    }
+    case "profiles": delegateToBash(args); break;
+    default: console.error(`\x1b[31mComando desconhecido: ${cmd}\x1b[0m`); showHelp(); process.exit(1);
   }
-}
-
-async function prompt(msg: string): Promise<string> {
-  process.stdout.write(msg);
-  for await (const line of console) return line.trim();
-  return "";
 }
 
 main().catch(e => { console.error(e); process.exit(1); });
