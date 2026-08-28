@@ -90,6 +90,7 @@ setup_repository() {
     read -p "Escolha (1/2): " repo_choice
     if [ "$repo_choice" == "2" ]; then
         read -p "Caminho base para o código: " base
+        base="${base%/}"
         wildfly_initializr "$name" "$base" "$p_dir"
         echo "$base/$name" > "$p_dir/.repo-path"
         return 2
@@ -100,6 +101,7 @@ setup_repository() {
             rm -rf "$p_dir"
             exit 1
         fi
+        ext_repo_path="${ext_repo_path%/}"
         echo "$ext_repo_path" > "$p_dir/.repo-path"
         return 1
     fi

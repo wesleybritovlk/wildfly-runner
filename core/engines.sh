@@ -101,7 +101,7 @@ install_mvn_standalone() {
             read -p "Maven sistema detectado ($mvn_v_str). Copiar para engines? (S/n): " choice
             if [[ "${choice,,}" =~ ^(s|)$ ]]; then
                 local sys_mvn_home=$(mvn -version | grep "Maven home" | awk -F': ' '{print $2}')
-                cp -r "$sys_mvn_home" "$SOURCE_DIR/engines/maven-$mvn_v_str"
+                cp -aL "$sys_mvn_home" "$SOURCE_DIR/engines/maven-$mvn_v_str" 2>/dev/null || cp -rL "$sys_mvn_home" "$SOURCE_DIR/engines/maven-$mvn_v_str"
                 echo "Maven $mvn_v_str copiado."
                 return 0
             fi

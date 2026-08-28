@@ -25,6 +25,7 @@ function showHelp(): void {
   console.log("  \x1b[32mengine list\x1b[0m           Lista Mavens e WildFlys baixados");
   console.log("  \x1b[32mengine install [tipo]\x1b[0m Instala novo [maven|wildfly]");
   console.log("  \x1b[32mengine remove [tipo]\x1b[0m  Remove um motor instalado [maven|wildfly]");
+  console.log("  \x1b[32mversion\x1b[0m                Mostra runtime (bun)");
   console.log("");
 }
 
@@ -81,7 +82,7 @@ async function main(): Promise<void> {
   setupStructure(SOURCE_DIR);
   switch (cmd) {
     case "init": delegateToBash(args); break;
-    case "list": nativeList(); break;
+    case "list": delegateToBash(args); break;
     case "status": {
       const out = (() => { try { const { showStatus } = require("./core/projects.ts"); return showStatus(args[1], SOURCE_DIR); } catch { return ""; } })();
       if (out && out.trim().length > 20) console.log(out);
