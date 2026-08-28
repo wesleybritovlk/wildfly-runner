@@ -36,12 +36,9 @@ export PATH="$PATH:$INSTALL_DEST/bin"
 
 # Bun portable support (preserves bash compatibility)
 if command -v bun >/dev/null 2>&1; then
-  echo -e "${BLUE}Bun detectado, instalando dependencias...${NC}"
+  echo -e "${BLUE}Bun detectado - dependencias JS ok (sem compilar wf.exe no Linux, use 'bun build --compile' se precisar do .exe p/ Windows)${NC}"
   (cd "$SOURCE_DIR" 2>/dev/null || cd "$(dirname "$0")"; bun install --silent 2>/dev/null || true)
-  if [ -f "src/cli.ts" ]; then
-    echo -e "${BLUE}Compilando wf.exe (opcional)...${NC}"
-    bun build --compile --minify src/cli.ts --outfile bin/wf.exe 2>/dev/null && echo -e "${GREEN}wf.exe gerado${NC}" || true
-  fi
+fi
 fi
 
 export PATH="$PATH:$INSTALL_DEST/bin"
