@@ -6,9 +6,9 @@ BLUE='\033[34m'
 NC='\033[0m'
 
 INSTALL_DEST="$HOME/.wildfly-runner"
-mkdir -p "$INSTALL_DEST"/{bin,core,engines,projects,templates}
+mkdir -p "$INSTALL_DEST"/{bin,core,engines,projects,templates,src}
 
-cp -r bin core templates global.jvm "$INSTALL_DEST/"
+cp -r bin core templates global.jvm src package.json tsconfig.json "$INSTALL_DEST/" 2>/dev/null || cp -r bin core templates global.jvm "$INSTALL_DEST/"
 chmod +x "$INSTALL_DEST/bin/wf"
 find "$INSTALL_DEST" -name "*.sh" -exec chmod +x {} +
 
