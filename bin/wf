@@ -17,10 +17,12 @@ show_help() {
     echo -e "  \e[32minit [nome]\e[0m           Inicializa um novo projeto"
     echo -e "  \e[32mrun [-d|-t|-f] [nome]\e[0m      Compila e roda o servidor (\e[33m-d\e[0m ativa o Debug|\e[33m-t\e[0m ativa o Testes|\e[33m-f\e[0m FAST sem recompilar)"
     echo -e "  \e[32mwatch [-d] [nome]\e[0m     Monitora sem reiniciar o servidor completamente: Hot Sync(UI) e Hot Reload(Java) (\e[33m-d\e[0m ativa o Debug)"
-    echo -e "  \e[32mdeploy [-t|-P profiles] [nome]\e[0m    Compila e gera o package do projeto (\e[33m-t\e[0m ativa o Testes|\e[33m-P\e[0m define os profiles)"
+    echo -e "  \e[32mbuild [-t|-P profiles] [nome]\e[0m     Compila e gera o package do projeto (\e[33m-t\e[0m ativa o Testes|\e[33m-P\e[0m define os profiles)"
     echo -e "  \e[32mprofiles [nome]\e[0m       Configura os profiles Maven do projeto"
     echo -e "  \e[32mlist\e[0m                  Lista projetos, versões e caminhos"
     echo -e "  \e[32mstatus [nome]\e[0m         Mostra status de execução e portas detalhadas"
+    echo -e "  \e[32mlog [nome]\e[0m            Abre o server.log da instancia rodando, navegavel (less +F; alias: tail)"
+    echo -e "  \e[32mcli [nome]\e[0m            Abre o jboss-cli conectado na instancia rodando"
     echo -e "  \e[32mupdate [nome]\e[0m         Atualiza o projeto motores e caminhos"
     echo -e "  \e[32mremove [nome]\e[0m         Remove o projeto (opcionalmente o código)"
     echo -e "\n\e[1mGERENCIAMENTO DE MOTORES (ENGINES):\e[0m"
@@ -54,6 +56,8 @@ case "$1" in
         echo -e "Projeto configurado com sucesso! Para rodar: wf run $NAME"
         echo -e "================================================================\n"
         ;;
+    log|tail) show_log "$2" ;;
+    cli) open_cli "$2" ;;
     list|status|update|remove)
         CMD=$1
         ARG=$2
@@ -76,7 +80,7 @@ case "$1" in
     profiles)
         configure_profiles_cmd "$2"
         ;;
-    deploy)
+    build)
         SKIP_TESTS="-DskipTests -Dmaven.test.skip=true"
         PROFILES_ARG=""
         shift
@@ -105,13 +109,13 @@ case "$1" in
         export PATH="$JAVA_HOME/bin:$PATH"
         REPO_PATH=$(cat "$PROJECT_DIR/.repo-path")
         if [ -z "$PROFILES_ARG" ]; then
-            echo -e "\n\e[34m--- Configuração de Profiles para Deploy ---\e[0m"
+            echo -e "\n\e[34m--- Configuração de Profiles para Build ---\e[0m"
             echo "Profiles salvos atualmente: $(cat "$PROJECT_DIR/.profiles" | xargs | tr ' ' ',')"
-            read -p "Deseja alterar os profiles apenas para este deploy? (s/N): " change_profiles
+            read -p "Deseja alterar os profiles apenas para este build? (s/N): " change_profiles
             if [[ "$change_profiles" =~ ^[Ss]$ ]]; then
                 cd "$REPO_PATH"
                 echo "Lendo profiles disponíveis no pom.xml..."
-                $MVN_PATH help:all-profiles | grep "Profile Id:" | sed 's/  - Profile Id: //' | sort -u
+                list_maven_profiles "$REPO_PATH" "$MVN_PATH"
                 echo ""
                 read -p "Digite os profiles desejados (separados por vírgula): " PROFILES_ARG
             else
@@ -121,7 +125,7 @@ case "$1" in
         [ -z "$PROFILES_ARG" ] && echo "Aviso: Nenhum profile selecionado."
         check_maven_profiles "$REPO_PATH" "$PROFILES_ARG" "$MVN_PATH"
         build_project "$REPO_PATH" "$PROFILES_ARG" "$MVN_PATH" "package" "$SKIP_TESTS" "-Dmaven.compiler.fork=true -Dmaven.compiler.executable=$JAVA_HOME/bin/javac"
-        echo -e "\n\e[32mDeploy (Package) concluído para $NAME!\e[0m"
+        echo -e "\n\e[32mBuild (Package) concluído para $NAME!\e[0m"
         ;;
     run)
         DEBUG=false

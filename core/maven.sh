@@ -20,8 +20,47 @@ configure_profiles_cmd() {
     local p_dir="$SOURCE_DIR/projects/$name"
     [ ! -d "$p_dir" ] && echo "Erro: Projeto nao existe" && return 1
     source "$p_dir/.engine-versions"
+    export JAVA_HOME="$JAVA_HOME"
+    export PATH="$JAVA_HOME/bin:$PATH"
     local repo_path=$(cat "$p_dir/.repo-path")
     configure_profiles "$p_dir" "$repo_path" "$MVN_PATH"
+}
+
+# Lista profiles direto dos pom.xml (sem mvn, sem clean, instantaneo). Nao informa estado ativo.
+static_profiles() {
+    local repo=$1
+    find "$repo" -name pom.xml -not -path '*/target/*' -not -path '*/node_modules/*' -print0 \
+        | xargs -0 awk '/<profile>/{p=1} p && /<id>/{match($0,/<id>[^<]+/); print "  Profile Id: " substr($0,RSTART+4,RLENGTH-4) " (Active: ?, Source: pom)"; p=0}' \
+        | sort -u
+}
+
+# Lista profiles via mvn help:all-profiles sem travar: stdin fechado, timeout (WF_MVN_TIMEOUT, padrao 90s),
+# contador de progresso e, se o mvn falhar ou estourar o tempo, cai para static_profiles. Nao roda clean.
+list_maven_profiles() {
+    local repo=$1 mvn_bin=$2 profiles=$3 limit=${WF_MVN_TIMEOUT:-90}
+    local out; out=$(mktemp)
+    ( cd "$repo" && exec timeout -k 5 "$limit" "$mvn_bin" -B help:all-profiles ${profiles:+-P "$profiles"} </dev/null >"$out" 2>&1 ) &
+    local pid=$! start=$SECONDS
+    while kill -0 "$pid" 2>/dev/null; do
+        printf '\r  mvn help:all-profiles... %ds (limite %ds)' "$((SECONDS-start))" "$limit" >&2
+        sleep 1
+    done
+    wait "$pid"; local rc=$?
+    printf '\r\033[K' >&2
+    local res; res=$(grep "Profile Id:" "$out" | sort -u)
+    if [ -n "$res" ]; then
+        echo "$res"
+    else
+        if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
+            echo "Aviso: mvn passou de ${limit}s e foi interrompido." >&2
+        else
+            echo "Aviso: mvn falhou (codigo $rc). Ultimas linhas:" >&2
+            tail -n 5 "$out" >&2
+        fi
+        echo "Listando profiles direto dos pom.xml (sem estado ativo):" >&2
+        static_profiles "$repo"
+    fi
+    rm -f "$out"
 }
 
 configure_profiles() {
@@ -30,7 +69,7 @@ configure_profiles() {
     local mvn_bin=$3
     cd "$repo"
     echo "Lendo profiles disponíveis no projeto..."
-    $mvn_bin help:all-profiles | grep "Profile Id:" | sort -u
+    list_maven_profiles "$repo" "$mvn_bin"
     echo ""
     read -p "Digite os profiles desejados separados por virgula: " selected
     [ ! -z "$selected" ] && echo "$selected" | tr ',' ' ' | xargs > "$p_dir/.profiles"
@@ -43,13 +82,15 @@ check_maven_profiles() {
     local mvn_bin=$3
     cd "$repo"
     echo "Verificando ativação de profiles..."
-    local output=$($mvn_bin help:all-profiles ${profiles:+-P $profiles} | grep "Profile Id:" | sort -u)
+    local output=$(list_maven_profiles "$repo" "$mvn_bin" "$profiles")
     IFS=',' read -ra PROFS <<< "$profiles"
     for p in "${PROFS[@]}"; do
         p=$(echo "$p" | xargs)
         [ -z "$p" ] && continue
         if echo "$output" | grep -qP "Profile Id: $p \(Active: true"; then
             echo "  - Profile [$p]: ACTIVE ✅"
+        elif echo "$output" | grep -qP "Profile Id: $p \(Active: \?"; then
+            echo "  - Profile [$p]: existe no pom, ativacao nao verificada (mvn indisponivel)"
         else
             echo "  - Profile [$p]: INACTIVE ❌"
         fi

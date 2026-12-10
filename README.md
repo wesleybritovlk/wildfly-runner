@@ -104,22 +104,83 @@ wf watch [-d] [nome-do-projeto]
 
 Isso monitora mudanças em arquivos Java (hot reload) e UI (hot sync), reiniciando apenas o necessário.
 
-### Fazendo Deploy
+### Fazendo Build
 
 Para compilar e gerar o pacote:
 ```bash
-wf deploy [-t] [-P perfis] [nome-do-projeto]
+wf build [-t] [-P perfis] [nome-do-projeto]
 ```
 
 Exemplo:
 ```bash
-wf deploy -t -P dev,postgres meu-projeto
+wf build -t -P dev,postgres meu-projeto
 ```
+
+### Acompanhando o Log (`wf log`)
+
+Mostra o `server.log` de uma instância em execução (`wf run` ou `wf watch`). `wf tail` é um alias.
+```bash
+wf log [nome]
+```
+
+Sem `[nome]`, lista as instâncias em execução (projeto, porta e modo RUN/WATCH). Escolha pelo número ou pelo nome (inteiro ou parte dele, se só uma instância casar). Entrada inválida mostra `Projeto nao encontrado ou esse projeto nao esta em execucao`.
+
+O log abre no **modo ao vivo**, colorido pela linha inteira (o stack trace herda a cor do nível):
+
+| Nível | Cor |
+|---|---|
+| `ERROR` / `FATAL` | vermelho |
+| `WARN` | amarelo |
+| `INFO` | sem cor |
+| `DEBUG` / `TRACE` | cinza |
+
+Teclas no modo ao vivo:
+
+| Tecla | Ação |
+|---|---|
+| `Ctrl-N` | abre o histórico navegável |
+| `Ctrl-C` | sai |
+
+Teclas no histórico (`less` sobre o `server.log` inteiro, aberto no fim):
+
+| Tecla | Ação |
+|---|---|
+| `F` | volta ao modo ao vivo |
+| `q` | sai |
+| `g` / `G` | início / fim do log |
+| `?texto` + Enter | busca para cima |
+| `/texto` + Enter | busca para baixo |
+| `n` / `N` | próximo / anterior resultado |
+| `&texto` | mostra só as linhas que casam (`&` vazio limpa) |
+
+A busca ignora maiúsculas e minúsculas. As teclas de marca (`m`, `M`, `'`) ficam desativadas.
+
+### Console do WildFly (`wf cli`)
+
+Abre o `jboss-cli` conectado à instância em execução, na porta de gerenciamento `9990 + offset`:
+```bash
+wf cli [nome]
+```
+
+A seleção da instância funciona como no `wf log`. Exemplo para trocar o nível de log em runtime:
+```
+/subsystem=logging/root-logger=ROOT:change-root-log-level(level=DEBUG)
+/subsystem=logging/logger=com.exemplo.meuapp:add(level=DEBUG)
+```
+Para voltar:
+```
+/subsystem=logging/root-logger=ROOT:change-root-log-level(level=INFO)
+/subsystem=logging/logger=com.exemplo.meuapp:remove
+```
+
+As alterações valem para a instância em execução, gravadas no `standalone.xml` dela em `/tmp/wf-run-<uid>/<projeto>/` (recriado a cada `wf run`).
 
 ### Outros Comandos
 
 - **Listar projetos**: `wf list`
 - **Status de execução**: `wf status [nome]`
+- **Log da instância**: `wf log [nome]` (alias `wf tail`)
+- **Console jboss-cli**: `wf cli [nome]`
 - **Atualizar projeto**: `wf update [nome]`
 - **Remover projeto**: `wf remove [nome]`
 - **Configurar perfis Maven**: `wf profiles [nome]`
@@ -217,10 +278,10 @@ wf run meu-app
 wf watch -d meu-app
 ```
 
-### 3. Deploy para Produção
+### 3. Build para Produção
 
 ```bash
-wf deploy -P prod meu-app
+wf build -P prod meu-app
 ```
 
 ### 4. Gerenciar Múltiplos Projetos
