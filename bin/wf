@@ -21,6 +21,8 @@ show_help() {
     echo -e "  \e[32mprofiles [nome]\e[0m       Configura os profiles Maven do projeto"
     echo -e "  \e[32mlist\e[0m                  Lista projetos, versões e caminhos"
     echo -e "  \e[32mstatus [nome]\e[0m         Mostra status de execução e portas detalhadas"
+    echo -e "  \e[32mlog [nome]\e[0m            Abre o server.log da instancia rodando, navegavel (less +F; alias: tail)"
+    echo -e "  \e[32mcli [nome]\e[0m            Abre o jboss-cli conectado na instancia rodando"
     echo -e "  \e[32mupdate [nome]\e[0m         Atualiza o projeto motores e caminhos"
     echo -e "  \e[32mremove [nome]\e[0m         Remove o projeto (opcionalmente o código)"
     echo -e "\n\e[1mGERENCIAMENTO DE MOTORES (ENGINES):\e[0m"
@@ -54,6 +56,8 @@ case "$1" in
         echo -e "Projeto configurado com sucesso! Para rodar: wf run $NAME"
         echo -e "================================================================\n"
         ;;
+    log|tail) show_log "$2" ;;
+    cli) open_cli "$2" ;;
     list|status|update|remove)
         CMD=$1
         ARG=$2
