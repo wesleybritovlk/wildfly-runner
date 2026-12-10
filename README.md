@@ -104,16 +104,16 @@ wf watch [-d] [nome-do-projeto]
 
 Isso monitora mudanças em arquivos Java (hot reload) e UI (hot sync), reiniciando apenas o necessário.
 
-### Fazendo Deploy
+### Fazendo Build
 
 Para compilar e gerar o pacote:
 ```bash
-wf deploy [-t] [-P perfis] [nome-do-projeto]
+wf build [-t] [-P perfis] [nome-do-projeto]
 ```
 
 Exemplo:
 ```bash
-wf deploy -t -P dev,postgres meu-projeto
+wf build -t -P dev,postgres meu-projeto
 ```
 
 ### Acompanhando o Log (`wf log`)
@@ -278,10 +278,10 @@ wf run meu-app
 wf watch -d meu-app
 ```
 
-### 3. Deploy para Produção
+### 3. Build para Produção
 
 ```bash
-wf deploy -P prod meu-app
+wf build -P prod meu-app
 ```
 
 ### 4. Gerenciar Múltiplos Projetos
