@@ -315,6 +315,18 @@ Contribuições são bem-vindas! Para contribuir:
 
 Este projeto está licenciado sob a [Licença MIT](LICENSE).
 
+## Versionamento
+
+As versões têm 3 números, `MAJOR.MINOR.PATCH`:
+
+| Número | Sobe quando | Exemplo |
+|---|---|---|
+| `MAJOR` (`X.0.0`) | há uma mudança estrutural completa | reescrever a arquitetura do projeto |
+| `MINOR` (`0.X.0`) | entram funcionalidades novas | os comandos `wf log` e `wf cli` |
+| `PATCH` (`0.0.X`) | há correções e melhorias em algo que já existia | a listagem de profiles Maven que travava |
+
+Mudanças que renomeiam ou removem um comando, sem alterar a estrutura do projeto, não sobem o `MAJOR`. Elas ficam destacadas no topo da release e no [CHANGELOG](CHANGELOG.md), que traz o histórico de todas as versões.
+
 ---
 
 **Desenvolvido por Wesley Brito** - [GitHub](https://github.com/wesleybritovlk)
